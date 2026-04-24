@@ -15,9 +15,7 @@
 		"noFallthroughCasesInSwitch": true
 	},
 	"include": [
-		"src",
-		"server/src",
-		"shared"
+		"src"
 	],
 	"exclude": [
 		"node_modules",

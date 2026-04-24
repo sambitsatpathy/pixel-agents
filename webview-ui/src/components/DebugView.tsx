@@ -1,20 +1,6 @@
-import { useEffect, useState } from 'react';
-
 import type { ToolActivity } from '../office/types.js';
 import { vscode } from '../vscodeApi.js';
 import { Button } from './ui/Button.js';
-
-interface AgentDiagnostics {
-  id: number;
-  projectDir: string;
-  projectDirExists: boolean;
-  jsonlFile: string;
-  jsonlExists: boolean;
-  fileSize: number;
-  fileOffset: number;
-  lastDataAt: number;
-  linesProcessed: number;
-}
 
 interface DebugViewProps {
   agents: number[];
@@ -49,15 +35,6 @@ function ToolLine({ tool }: { tool: ToolActivity }) {
   );
 }
 
-function formatTimeAgo(ms: number): string {
-  if (ms === 0) return 'never';
-  const seconds = Math.round((Date.now() - ms) / 1000);
-  if (seconds < 2) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  return `${Math.floor(seconds / 3600)}h ago`;
-}
-
 export function DebugView({
   agents,
   selectedAgent,
@@ -66,40 +43,12 @@ export function DebugView({
   subagentTools,
   onSelectAgent,
 }: DebugViewProps) {
-  const [diagnostics, setDiagnostics] = useState<Record<number, AgentDiagnostics>>({});
-
-  // Request diagnostics from extension periodically
-  useEffect(() => {
-    vscode.postMessage({ type: 'requestDiagnostics' });
-    const interval = setInterval(() => {
-      vscode.postMessage({ type: 'requestDiagnostics' });
-    }, 2000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Listen for diagnostics response
-  useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      const msg = event.data;
-      if (msg.type === 'agentDiagnostics') {
-        const map: Record<number, AgentDiagnostics> = {};
-        for (const a of msg.agents as AgentDiagnostics[]) {
-          map[a.id] = a;
-        }
-        setDiagnostics(map);
-      }
-    };
-    window.addEventListener('message', handler);
-    return () => window.removeEventListener('message', handler);
-  }, []);
-
   const renderAgentCard = (id: number) => {
     const isSelected = selectedAgent === id;
     const tools = agentTools[id] || [];
     const subs = subagentTools[id] || {};
     const status = agentStatuses[id];
     const hasActiveTools = tools.some((t) => !t.done);
-    const diag = diagnostics[id];
     return (
       <div
         key={id}
@@ -110,7 +59,7 @@ export function DebugView({
           <span
             className={`rounded-none py-6 px-10 text-xl ${isSelected ? 'text-white font-bold' : ''}`}
           >
-            Agent #{id}
+            Copilot Agent #{id}
           </span>
           <Button
             variant="ghost"
@@ -120,7 +69,7 @@ export function DebugView({
               vscode.postMessage({ type: 'closeAgent', id });
             }}
             className={`opacity-70 ${isSelected ? 'text-white' : ''}`}
-            title="Close agent"
+            title="Remove agent"
           >
             ✕
           </Button>
@@ -142,32 +91,7 @@ export function DebugView({
             {status === 'waiting' && !hasActiveTools && (
               <span className="text-base opacity-85 flex items-center gap-5">
                 <span className="w-6 h-6 rounded-full inline-block shrink-0 bg-status-permission" />
-                Might be waiting for input
-              </span>
-            )}
-          </div>
-        )}
-        {/* Connection diagnostics */}
-        {diag && (
-          <div className="mt-6 py-4 px-6 text-xs opacity-70 flex flex-col gap-2 border-t border-white/8">
-            <span>
-              <span className={diag.jsonlExists ? 'text-status-success' : 'text-status-error'}>
-                {diag.jsonlExists ? 'JSONL connected' : 'JSONL not found'}
-              </span>
-              {' | '}
-              Lines: {diag.linesProcessed}
-              {' | '}
-              Last data: {formatTimeAgo(diag.lastDataAt)}
-            </span>
-            <span className="opacity-60 text-2xs break-all">{diag.jsonlFile}</span>
-            {!diag.projectDirExists && (
-              <span className="text-2xs text-status-error">
-                Project dir does not exist: {diag.projectDir}
-              </span>
-            )}
-            {diag.jsonlExists && diag.fileSize > 0 && diag.linesProcessed === 0 && (
-              <span className="text-2xs text-status-permission">
-                File has data ({diag.fileSize} bytes) but 0 lines parsed. Possible format issue.
+                Waiting for Copilot
               </span>
             )}
           </div>

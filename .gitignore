@@ -1,8 +1,11 @@
 # Compiled output
-out
-dist
-node_modules
+out/
+dist/
 *.tsbuildinfo
+
+# Dependencies
+node_modules/
+webview-ui/node_modules/
 
 # Logs
 /logs
@@ -11,6 +14,7 @@ npm-debug.log*
 
 # OS
 .DS_Store
+**/.DS_Store
 Thumbs.db
 
 # IDE
